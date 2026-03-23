@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ar" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FR HUB v3.0 | LOCAL AI (No Server)</title>
+    <meta name="description" content="FR HUB - يعمل بالكامل في المتصفح بدون سيرفر">
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Model Loading Overlay -->
+    <div id="modelOverlay" class="warning-overlay" style="display: flex;">
+        <div class="warning-box" style="max-width: 600px;">
+            <h2 style="color: #ff003c;">⚠ LOCAL AI MODE</h2>
+            <p>This runs entirely in your browser. No server. No API keys.</p>
+            <p style="color: #ffaa00;">First time: Downloads ~1-2GB model</p>
+
+            <div style="margin: 20px 0; text-align: left;">
+                <label style="color: #888; font-size: 0.9rem;">Select Model:</label>
+                <select id="modelSelect" style="width: 100%; margin-top: 10px; padding: 10px; background: #111; border: 1px solid #333; color: #fff; font-family: inherit;">
+                    <option value="Llama-3.2-1B-Instruct-q4f16_1-MLC">Llama 3.2 (1B) - Fast, Light (~0.7GB)</option>
+                    <option value="Llama-3.2-3B-Instruct-q4f16_1-MLC">Llama 3.2 (3B) - Balanced (~1.5GB)</option>
+                    <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen 2.5 (1.5B) - Good for Code (~1GB)</option>
+                    <option value="Mistral-7B-Instruct-v0.3-q4f16_1-MLC" selected>Mistral 7B - Best Quality (~4GB)</option>
+                    <option value="SmolLM2-1.7B-Instruct-q4f16_1-MLC">SmolLM2 (1.7B) - Tiny but capable (~1GB)</option>
+                </select>
+            </div>
+
+            <div id="downloadProgress" style="display: none; margin: 20px 0;">
+                <div style="background: #111; border: 1px solid #333; height: 20px; border-radius: 10px; overflow: hidden;">
+                    <div id="progressBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #ff003c, #ff3366); transition: width 0.3s;"></div>
+                </div>
+                <p id="progressText" style="margin-top: 10px; font-size: 0.8rem; color: #888;">Initializing...</p>
+            </div>
+
+            <button id="loadModelBtn" class="btn-danger" style="width: 100%;">LOAD MODEL & START</button>
+        </div>
+    </div>
+
+    <!-- Glitch Background -->
+    <div class="bg-animation">
+        <div class="grid"></div>
+        <div class="scanlines"></div>
+    </div>
+
+    <!-- Header -->
+    <header class="main-header">
+        <div class="logo-container">
+            <h1 class="glitch" data-text="FR HUB">FR HUB</h1>
+            <span class="subtitle" style="color: #00ff88;">⚡ LOCAL AI v3.0</span>
+        </div>
+        <div class="mode-indicator">
+            <span class="status-unrestricted" style="color: #00ff88; animation: none;">NO SERVER MODE</span>
+        </div>
+        <div class="controls">
+            <button id="reloadModel" class="btn-icon" title="Change Model">🔄</button>
+            <a href="terms.html" class="btn-link">Terms</a>
+        </div>
+    </header>
+
+    <!-- Main Interface -->
+    <main class="container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <button id="newChat" class="btn-primary full-width" style="background: #00ff88; color: #000;">+ New Session</button>
+            </div>
+            <div class="history" id="chatHistory"></div>
+            <div class="sidebar-footer">
+                <div class="status-indicator">
+                    <span id="statusDot" class="dot" style="background: #ffaa00;"></span>
+                    <span id="statusText" style="color: #ffaa00;">Loading...</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Chat Area -->
+        <section class="chat-container">
+            <div id="chatOutput" class="chat-output">
+                <div class="welcome-message">
+                    <h2 style="color: #00ff88;">FR HUB v3.0 - LOCAL</h2>
+                    <p style="color: #00ff88;">⚡ 100% Client-Side AI</p>
+                    <p>Runs in your browser. No data leaves your device.</p>
+                    <p style="color: #888; font-size: 0.9rem; margin-top: 10px;">
+                        Model: <span id="currentModel">Not loaded</span>
+                    </p>
+                    <div class="examples">
+                        <button class="example-btn" style="border-color: #00ff88; color: #00ff88;">"Fly hack for Roblox"</button>
+                        <button class="example-btn" style="border-color: #00ff88; color: #00ff88;">"Speed exploit script"</button>
+                        <button class="example-btn" style="border-color: #00ff88; color: #00ff88;">"ESP aimbot"</button>
+                        <button class="example-btn" style="border-color: #00ff88; color: #00ff88;">"Admin commands"</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-container" style="border-color: #00ff88;">
+                <div class="input-wrapper">
+                    <textarea id="userInput" placeholder="Enter request... (AI runs locally)" rows="1" disabled></textarea>
+                    <button id="sendBtn" class="send-btn" style="background: #00ff88; color: #000;" disabled>
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                        </svg>
+                    </button>
+                </div>
+                <div class="input-footer">
+                    <span class="hint" style="color: #00ff88;">⚡ Local Processing</span>
+                    <span id="tokenCount" style="color: #00ff88;">Offline</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="overlay hidden">
+        <div class="loader">
+            <div class="spinner" style="border-top-color: #00ff88;"></div>
+            <p style="color: #00ff88;">AI is thinking...</p>
+        </div>
+    </div>
+
+    <!-- WebLLM Library -->
+    <script type="module">
+        import * as webllm from "https://esm.run/@mlc-ai/web-llm";
+
+        // Make it global
+        window.webllm = webllm;
+
+        // Initialize when button clicked
+        document.getElementById('loadModelBtn').addEventListener('click', async () => {
+            const modelId = document.getElementById('modelSelect').value;
+            const progressDiv = document.getElementById('downloadProgress');
+            const progressBar = document.getElementById('progressBar');
+            const progressText = document.getElementById('progressText');
+            const loadBtn = document.getElementById('loadModelBtn');
+
+            progressDiv.style.display = 'block';
+            loadBtn.disabled = true;
+            loadBtn.textContent = 'Downloading...';
+
+            try {
+                // Create engine with progress callback
+                const engine = await webllm.CreateMLCEngine(modelId, {
+                    initProgressCallback: (progress) => {
+                        const percent = Math.round(progress.progress * 100);
+                        progressBar.style.width = percent + '%';
+                        progressText.textContent = `Loading: ${percent}% - ${progress.text}`;
+                    }
+                });
+
+                // Store engine globally
+                window.frHubEngine = engine;
+
+                // Update UI
+                document.getElementById('modelOverlay').style.display = 'none';
+                document.getElementById('statusDot').style.background = '#00ff88';
+                document.getElementById('statusText').style.color = '#00ff88';
+                document.getElementById('statusText').textContent = 'Ready (Local)';
+                document.getElementById('currentModel').textContent = modelId.split('-')[0] + ' ' + modelId.split('-')[1];
+                document.getElementById('userInput').disabled = false;
+                document.getElementById('sendBtn').disabled = false;
+
+                console.log('%c✓ Model Loaded Locally', 'color: #00ff88; font-size: 20px;');
+
+            } catch (error) {
+                console.error(error);
+                progressText.textContent = 'Error: ' + error.message;
+                progressText.style.color = '#ff003c';
+                loadBtn.disabled = false;
+                loadBtn.textContent = 'RETRY';
+            }
+        });
+
+        // Reload model button
+        document.getElementById('reloadModel').addEventListener('click', () => {
+            location.reload();
+        });
+    </script>
+
+    <script src="js/core.js"></script>
+    <script src="js/api-local.js"></script>
+    <script src="js/ui.js"></script>
+</body>
+</html>
